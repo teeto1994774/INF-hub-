@@ -1,0 +1,234 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+
+-- Create GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "INF_Hub_GUI"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Loading Screen
+local loadingFrame = Instance.new("Frame")
+loadingFrame.Size = UDim2.new(1, 0, 1, 0)
+loadingFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+loadingFrame.Parent = gui
+
+local logo = Instance.new("ImageLabel")
+logo.Image = "rbxassetid://6679392418"
+logo.Size = UDim2.new(0, 200, 0, 200)
+logo.Position = UDim2.new(0.5, -100, 0.4, -100)
+logo.BackgroundTransparency = 1
+logo.Parent = loadingFrame
+
+local loadingText = Instance.new("TextLabel")
+loadingText.Text = "Loading INF Hub..."
+loadingText.Font = Enum.Font.GothamBold
+loadingText.TextSize = 24
+loadingText.TextColor3 = Color3.new(1,1,1)
+loadingText.BackgroundTransparency = 1
+loadingText.Position = UDim2.new(0.5, -100, 0.7, 0)
+loadingText.Size = UDim2.new(0, 200, 0, 50)
+loadingText.Parent = loadingFrame
+
+-- Spin animation
+RunService.RenderStepped:Connect(function()
+	logo.Rotation += 1
+end)
+
+wait(3)
+loadingFrame:Destroy()
+
+-- Password Frame
+local passwordFrame = Instance.new("Frame")
+passwordFrame.Size = UDim2.new(0, 300, 0, 150)
+passwordFrame.Position = UDim2.new(0.5, -150, 0.5, -75)
+passwordFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+passwordFrame.BorderSizePixel = 0
+passwordFrame.Parent = gui
+
+local passwordLabel = Instance.new("TextLabel")
+passwordLabel.Size = UDim2.new(1, 0, 0.4, 0)
+passwordLabel.Text = "Enter Password:"
+passwordLabel.Font = Enum.Font.GothamBold
+passwordLabel.TextColor3 = Color3.new(1, 1, 1)
+passwordLabel.BackgroundTransparency = 1
+passwordLabel.TextSize = 20
+passwordLabel.Parent = passwordFrame
+
+local passwordBox = Instance.new("TextBox")
+passwordBox.Size = UDim2.new(0.8, 0, 0.25, 0)
+passwordBox.Position = UDim2.new(0.1, 0, 0.4, 0)
+passwordBox.PlaceholderText = "Password"
+passwordBox.Text = ""
+passwordBox.Font = Enum.Font.Gotham
+passwordBox.TextSize = 18
+passwordBox.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+passwordBox.TextColor3 = Color3.new(1, 1, 1)
+passwordBox.BorderSizePixel = 0
+passwordBox.Parent = passwordFrame
+
+local continueButton = Instance.new("TextButton")
+continueButton.Size = UDim2.new(0.5, 0, 0.2, 0)
+continueButton.Position = UDim2.new(0.25, 0, 0.7, 0)
+continueButton.Text = "Continue"
+continueButton.Font = Enum.Font.GothamBold
+continueButton.TextSize = 18
+continueButton.BackgroundColor3 = Color3.fromRGB(80, 0, 150)
+continueButton.TextColor3 = Color3.new(1, 1, 1)
+continueButton.Parent = passwordFrame
+
+-- Main GUI Frame (hidden at first)
+local mainFrame = Instance.new("ScrollingFrame")
+mainFrame.Size = UDim2.new(0, 400, 0, 450)
+mainFrame.Position = UDim2.new(0.5, -200, 0.5, -225)
+mainFrame.BackgroundColor3 = Color3.fromRGB(45, 0, 90)
+mainFrame.BorderColor3 = Color3.fromRGB(200, 100, 255)
+mainFrame.BorderSizePixel = 2
+mainFrame.CanvasSize = UDim2.new(0, 0, 2, 0)
+mainFrame.Visible = false
+mainFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+mainFrame.ScrollBarThickness = 8
+mainFrame.Parent = gui
+
+-- Toggle Button
+local toggleButton = Instance.new("ImageButton")
+toggleButton.Name = "INF Hub"
+toggleButton.Image = "rbxassetid://12335477"
+toggleButton.Size = UDim2.new(0, 50, 0, 50)
+toggleButton.Position = UDim2.new(0, 20, 0.5, -25)
+toggleButton.BackgroundTransparency = 1
+toggleButton.Parent = gui
+
+toggleButton.MouseButton1Click:Connect(function()
+	mainFrame.Visible = not mainFrame.Visible
+end)
+
+-- Password gate logic
+continueButton.MouseButton1Click:Connect(function()
+	if passwordBox.Text == "INF Hub" then
+		passwordFrame:Destroy()
+		mainFrame.Visible = true
+	end
+end)
+
+-- Helper function to make buttons
+local function createButton(name, yOffset)
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(0.9, 0, 0, 50)
+	button.Position = UDim2.new(0.05, 0, 0, yOffset)
+	button.Text = name
+	button.Font = Enum.Font.GothamBold
+	button.TextSize = 18
+	button.BackgroundColor3 = Color3.fromRGB(100, 0, 180)
+	button.TextColor3 = Color3.new(1, 1, 1)
+	button.Name = name
+	button.Parent = mainFrame
+	return button
+end
+
+-- Fly button with ON/OFF toggle
+local flyOn = false
+local flyBtn = createButton("Fly (OFF)", 0)
+flyBtn.MouseButton1Click:Connect(function()
+	flyOn = not flyOn
+	flyBtn.Text = flyOn and "Fly (ON)" or "Fly (OFF)"
+	
+	local player = Players.LocalPlayer
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	
+	if flyOn and hrp then
+		local bv = Instance.new("BodyVelocity")
+		bv.Velocity = Vector3.new(0, 0, 0)
+		bv.MaxForce = Vector3.new(1, 1, 1) * math.huge
+		bv.Name = "FlyBV"
+		bv.Parent = hrp
+
+		RunService.RenderStepped:Connect(function()
+			if flyOn and bv and bv.Parent then
+				bv.Velocity = Vector3.new(0, 50, 0)
+			end
+		end)
+	else
+		if hrp:FindFirstChild
+
+-- Highlight toggle
+local highlightOn = false
+local highlightBtn = createButton("Highlight Players (OFF)", 120)
+
+highlightBtn.MouseButton1Click:Connect(function()
+	highlightOn = not highlightOn
+	highlightBtn.Text = highlightOn and "Highlight Players (ON)" or "Highlight Players (OFF)"
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer and player.Character then
+			local highlight = player.Character:FindFirstChildOfClass("Highlight")
+			if highlight then
+				highlight:Destroy()
+			end
+
+			if highlightOn then
+				local newHighlight = Instance.new("Highlight")
+				newHighlight.FillColor = Color3.fromRGB(160, 80, 255)
+				newHighlight.OutlineColor = Color3.fromRGB(200, 100, 255)
+				newHighlight.Parent = player.Character
+			end
+		end
+	end
+end)
+
+-- Distance + ESP
+RunService.RenderStepped:Connect(function()
+	if not highlightOn then return end
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+			local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+			local distance = math.floor((LocalPlayer.Character.HumanoidRootPart.Position - hrp.Position).Magnitude)
+
+			local billboard = hrp:FindFirstChild("DistanceTag") or Instance.new("BillboardGui")
+			billboard.Name = "DistanceTag"
+			billboard.Size = UDim2.new(0, 200, 0, 50)
+			billboard.Adornee = hrp
+			billboard.AlwaysOnTop = true
+			billboard.Parent = hrp
+
+			local text = billboard:FindFirstChild("TextLabel") or Instance.new("TextLabel")
+			text.Name = "TextLabel"
+			text.Size = UDim2.new(1, 0, 1, 0)
+			text.BackgroundTransparency = 1
+			text.TextColor3 = Color3.new(1, 1, 1)
+			text.TextStrokeTransparency = 0.5
+			text.Font = Enum.Font.GothamBold
+			text.TextSize = 14
+			text.Text = player.Name .. " - " .. distance .. "m"
+			text.Parent = billboard
+		end
+	end
+end)
+
+-- Teleport to Player
+local teleportInput = Instance.new("TextBox")
+teleportInput.Size = UDim2.new(0.9, 0, 0, 40)
+teleportInput.Position = UDim2.new(0.05, 0, 0, 190)
+teleportInput.PlaceholderText = "Enter player username"
+teleportInput.Text = ""
+teleportInput.Font = Enum.Font.Gotham
+teleportInput.TextSize = 18
+teleportInput.BackgroundColor3 = Color3.fromRGB(60, 0, 120)
+teleportInput.TextColor3 = Color3.new(1, 1, 1)
+teleportInput.Parent = mainFrame
+
+local teleportBtn = createButton("Teleport", 240)
+teleportBtn.MouseButton1Click:Connect(function()
+	local name = teleportInput.Text
+	local target = Players:FindFirstChild(name)
+	if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+		LocalPlayer.Character:MoveTo(target.Character.HumanoidRootPart.Position + Vector3.new(0, 5, 0))
+	end
+end)
